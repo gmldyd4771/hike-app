@@ -1,0 +1,151 @@
+import { PEAKS } from "../data/peaks.js";
+import { checkSummit, formatDistance, kstDay, nearestPeak, distanceM, RADIUS_M } from "./geo.js";
+import { fetchWeather } from "./weather.js";
+import * as store from "./store.js";
+import { makeCard, shrink } from "./card.js";
+
+const view = document.getElementById("view");
+const state = { tab: "home", peakId: localStorage.getItem("peak") || PEAKS[0].id, pos: null, watch: null, records: [] };
+const peak = () => PEAKS.find((p) => p.id === state.peakId) || PEAKS[0];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function net() { document.getElementById("net").textContent = navigator.onLine ? "" : "오프라인"; }
+addEventListener("online", net); addEventListener("offline", net); net();
+
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
+function go(tab) {
+  state.tab = tab;
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+  render();
+}
+
+function peakSelect() {
+  return `<select id="peak" aria-label="산 선택">${PEAKS.map((p) =>
+    `<option value="${p.id}" ${p.id === state.peakId ? "selected" : ""}>${p.mountain} ${p.name} (${p.ele.toLocaleString()}m)</option>`).join("")}</select>`;
+}
+function bindPeak() {
+  const s = document.getElementById("peak");
+  s?.addEventListener("change", () => { state.peakId = s.value; try { localStorage.setItem("peak", s.value); } catch {} render(); });
+}
+
+// 개발 시험 전용: 내 컴퓨터 주소(localhost)에서만 ?at=위도,경도로 위치를 흉내 낸다. 공개 주소에서는 동작하지 않음.
+const DEV_AT = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("at");
+
+function startGps() {
+  if (DEV_AT && state.watch == null) {
+    const [lat, lon] = DEV_AT.split(",").map(Number);
+    state.pos = { lat, lon, accuracy: 8, at: Date.now() }; state.watch = -1; return;
+  }
+  if (state.watch != null || !("geolocation" in navigator)) return;
+  state.watch = navigator.geolocation.watchPosition(
+    (p) => { state.pos = { lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy, at: Date.now() };
+             if (state.tab === "certify" || state.tab === "home") render(); },
+    (e) => { state.gpsError = e.code === 1 ? "위치 권한이 꺼져 있습니다. 브라우저 설정에서 허용해 주세요" : "위치를 받지 못했습니다"; render(); },
+    { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
+}
+
+async function home() {
+  const p = peak(), done = state.records.filter((r) => r.peakId === p.id);
+  const doneIds = new Set(state.records.map((r) => r.peakId));
+  const dist = state.pos ? formatDistance(distanceM(state.pos, p)) : "위치 확인 전";
+  view.innerHTML = `
+    <section class="card"><h2>오늘의 산</h2>${peakSelect()}
+      <p class="big">${esc(p.mountain)} ${esc(p.name)}</p>
+      <div class="row"><span>높이</span><b>${p.ele.toLocaleString()}m${p.verify ? " (확인 필요)" : ""}</b></div>
+      <div class="row"><span>정상까지</span><b>${dist}</b></div>
+      <div class="row"><span>이 정상 인증</span><b>${done.length}회</b></div>
+    </section>
+    <section class="card"><h2>정상 도장 ${doneIds.size}/${PEAKS.length}</h2>
+      ${PEAKS.map((x) => `<span class="badge ${doneIds.has(x.id) ? "done" : ""}">${x.mountain}</span>`).join("")}
+    </section>
+    <section class="card muted">정상 반경 ${RADIUS_M}m 안에서 하루 한 번 인증할 수 있어요. 위치와 사진은 이 휴대폰에만 저장되고 밖으로 보내지 않습니다.</section>`;
+  bindPeak(); startGps();
+}
+
+async function status() {
+  const p = peak();
+  view.innerHTML = `<section class="card"><h2>등산 상태</h2>${peakSelect()}<p class="muted">정상(${p.ele}m) 지점 날씨를 불러오는 중…</p></section>`;
+  bindPeak();
+  let html;
+  try {
+    const { data: w, offline } = await fetchWeather(p);
+    html = `
+      <section class="card"><h2>${esc(p.mountain)} ${esc(p.name)} 정상 날씨</h2>
+        ${offline ? `<p class="warn">오프라인: ${new Date(w.saved).toLocaleString("ko-KR")}에 받은 정보</p>` : ""}
+        <p class="big">${Math.round(w.temp)}℃ · ${esc(w.text)}</p>
+        <div class="row"><span>체감</span><b>${Math.round(w.feels)}℃</b></div>
+        <div class="row"><span>바람(돌풍)</span><b>${w.wind.toFixed(1)}m/s (${w.gust.toFixed(1)})</b></div>
+        <div class="row"><span>일출 · 일몰</span><b>${w.sunrise} · ${w.sunset}</b></div>
+        ${w.cautions.length ? `<p class="warn">${w.cautions.map(esc).join("<br>")}</p>` : `<p class="ok">특별한 주의 없음</p>`}
+      </section>
+      <section class="card"><h2>12시간</h2><div class="hours">${w.hours.map((h) =>
+        `<div>${h.time}<br><b>${Math.round(h.temp)}℃</b><br>${h.pop ?? "-"}%<br>${esc(h.text)}</div>`).join("")}</div>
+        <p class="muted">예보: Open-Meteo(정상 고도 보정). 판단은 본인이 하세요.</p></section>`;
+  } catch {
+    html = `<section class="card warn">날씨를 불러오지 못했습니다. 연결을 확인하세요.</section>`;
+  }
+  html += `<section class="card"><h2>입산 통제</h2>
+    <p>${esc(p.park)}은 기상 특보·산불 조심 기간에 탐방로가 통제될 수 있습니다. 출발 전 국립공원공단 누리집에서 확인하세요.</p>
+    <a class="primary" style="display:block;text-align:center;padding:12px;border-radius:10px;background:var(--accent);color:#fff;text-decoration:none" href="https://www.knps.or.kr" target="_blank" rel="noopener">국립공원공단 누리집 열기</a></section>`;
+  if (state.tab === "status") { view.innerHTML = `<section class="card"><h2>등산 상태</h2>${peakSelect()}</section>` + html; bindPeak(); }
+}
+
+async function certify() {
+  startGps();
+  const c = checkSummit(state.pos, PEAKS, state.records);
+  const acc = state.pos ? `±${Math.round(state.pos.accuracy)}m` : "-";
+  view.innerHTML = `
+    <section class="card"><h2>정상 인증</h2>
+      <p class="${c.ok ? "ok" : "warn"}">${esc(state.gpsError || c.reason)}</p>
+      <div class="row"><span>가장 가까운 정상</span><b>${c.peak ? esc(`${c.peak.mountain} ${c.peak.name}`) : "-"}</b></div>
+      <div class="row"><span>거리 · GPS 정확도</span><b>${c.distance != null ? formatDistance(c.distance) : "-"} · ${acc}</b></div>
+      <label class="primary" for="photo" ${c.ok ? "" : 'aria-disabled="true" style="opacity:.45;pointer-events:none"'}>정상 사진 찍고 인증하기</label>
+      <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+    </section>
+    <section class="card muted">정상 반경 ${RADIUS_M}m 안, GPS 정확도 100m 이내, 같은 정상은 하루 한 번.</section>`;
+  document.getElementById("photo").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    const again = checkSummit(state.pos, PEAKS, state.records);  // 찍는 사이 위치가 바뀌었을 수 있음
+    if (!file || !again.ok) return render();
+    const now = new Date(), p = again.peak;
+    const record = { id: `${p.id}-${now.getTime()}`, peakId: p.id, mountain: p.mountain, peakName: p.name, ele: p.ele,
+      day: kstDay(now), time: now.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" }),
+      at: now.getTime(), distance: again.distance, accuracy: Math.round(state.pos.accuracy), photo: await shrink(file) };
+    await store.add(record);
+    state.records = await store.all();
+    showCard(record);
+  });
+}
+
+async function showCard(record) {
+  const blob = await makeCard(record.photo, record);
+  const url = URL.createObjectURL(blob);
+  const file = new File([blob], `정상인증-${record.mountain}-${record.day}.jpg`, { type: "image/jpeg" });
+  view.innerHTML = `<section class="card"><h2>🎉 ${esc(record.mountain)} ${esc(record.peakName)} 인증 완료</h2>
+    <img class="photo" src="${url}" alt="정상 인증 카드">
+    <p><button class="primary" id="share">카드 공유·저장</button></p>
+    <p class="muted">텔레그램으로 보내면 블로그·숏츠 자료로 쓸 수 있어요.</p></section>`;
+  document.getElementById("share").addEventListener("click", async () => {
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: "정상 인증" }); return; } catch {} }
+    const a = document.createElement("a"); a.href = url; a.download = file.name; a.click();
+  });
+}
+
+async function records() {
+  const list = state.records;
+  view.innerHTML = `<section class="card"><h2>내 기록 ${list.length}회</h2>
+    ${list.length ? "" : '<p class="muted">아직 인증한 정상이 없습니다.</p>'}
+    ${list.map((r) => `<div class="row"><span>${esc(r.mountain)} ${esc(r.peakName)}</span><span class="muted">${r.day} ${r.time}</span></div>`).join("")}</section>
+    <section class="card muted">다른 사람과 함께 보는 지도 현황은 다음 단계에서 위치정보 동의 절차를 갖춘 뒤 추가합니다.</section>`;
+}
+
+async function render() {
+  const fn = { home, status, certify, records }[state.tab];
+  await fn();
+}
+
+(async () => {
+  try { state.records = await store.all(); } catch { state.records = []; }
+  render();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
