@@ -84,10 +84,26 @@ async function status() {
   } catch {
     html = `<section class="card warn">날씨를 불러오지 못했습니다. 연결을 확인하세요.</section>`;
   }
+  html += parkingCard(p);
   html += `<section class="card"><h2>입산 통제</h2>
     <p>${esc(p.park)}은 기상 특보·산불 조심 기간에 탐방로가 통제될 수 있습니다. 출발 전 국립공원공단 누리집에서 확인하세요.</p>
     <a class="primary" style="display:block;text-align:center;padding:12px;border-radius:10px;background:var(--accent);color:#fff;text-decoration:none" href="https://www.knps.or.kr" target="_blank" rel="noopener">국립공원공단 누리집 열기</a></section>`;
   if (state.tab === "status") { view.innerHTML = `<section class="card"><h2>등산 상태</h2>${peakSelect()}</section>` + html; bindPeak(); }
+}
+
+// 주차장(들머리): 이름·주소·참고, 지도 앱 길찾기(11/29 본인: 등산 상태에 주차장 추가)
+function parkingCard(p) {
+  const rows = (p.parking || []).map((k) => {
+    const q = encodeURIComponent(k.query);
+    return `<div class="park">
+      <b>${esc(k.name)}</b>
+      <div>${esc(k.addr)} <span class="muted">(${esc(k.basis)})</span></div>
+      ${k.note ? `<div class="muted">${esc(k.note)}</div>` : ""}
+      <div class="links"><a href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">카카오맵</a>
+      <a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버지도</a></div></div>`;
+  }).join("");
+  return rows ? `<section class="card"><h2>주차장(들머리)</h2>${rows}
+    <p class="muted">주소는 공개 안내 기준이라 실제 주차장 입구와 다를 수 있어요. 길찾기는 지도 앱 검색으로 여세요.</p></section>` : "";
 }
 
 async function certify() {

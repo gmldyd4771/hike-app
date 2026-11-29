@@ -28,3 +28,7 @@ img.photo { width:100%; border-radius:10px; margin-top:8px; }
 /* 광고: 화면 가장 하단 고정 */
 .ad { position:fixed; left:0; right:0; bottom:0; height:calc(var(--ad) + env(safe-area-inset-bottom)); padding-bottom:env(safe-area-inset-bottom); display:flex; align-items:center; justify-content:center; background:#e9ece6; color:#8a948a; font-size:12px; border-top:1px solid var(--line); z-index:3; }
 @media (prefers-color-scheme: dark) { .ad { background:#0c110d; color:#5d675e; } }
+.park { padding:8px 0; border-bottom:1px solid var(--line); }
+.park:last-of-type { border-bottom:0; }
+.links { display:flex; gap:8px; margin-top:6px; }
+.links a { flex:1; text-align:center; padding:8px; border-radius:8px; background:var(--bg); color:var(--accent); text-decoration:none; font-weight:700; font-size:14px; }

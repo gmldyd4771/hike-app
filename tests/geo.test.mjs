@@ -57,3 +57,11 @@ test("날씨 해석·주의 문구", () => {
   assert.deepEqual(cautions({ apparent_temperature: 10, wind_gusts_10m: 3, precipitation: 0, weather_code: 0 }), []);
   assert.match(weatherUrl(hyang), /elevation=1614/);
 });
+
+test("정상마다 주차장(들머리) 1곳 이상, 이름·주소·근거·검색어", () => {
+  for (const p of PEAKS) {
+    assert.ok(p.parking?.length >= 1, p.id);
+    for (const k of p.parking) assert.ok(k.name && k.addr && k.basis && k.query, `${p.id} ${k.name}`);
+  }
+  assert.equal(PEAKS.find((p) => p.id === "deogyu").parking[0].addr, "전북 무주군 설천면 만선로 185");
+});
