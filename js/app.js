@@ -33,6 +33,18 @@ function bindPeak() {
 // 개발 시험 전용: 내 컴퓨터 주소(localhost)에서만 ?at=위도,경도로 위치를 흉내 낸다. 공개 주소에서는 동작하지 않음.
 const DEV_AT = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("at");
 
+// 위치가 올 때마다 화면 전체를 다시 그리면 열려 있던 산 선택 목록이 1초 만에 닫힘(11/29 본인 cc37·cc38)
+// → 홈은 거리 숫자만 바꾸고, 선택 목록을 쓰는 중(포커스)에는 다시 그리지 않는다.
+function onPosition() {
+  if (document.activeElement?.id === "peak") return;
+  if (state.tab === "home") {
+    const el = document.getElementById("dist");
+    if (el) el.textContent = formatDistance(distanceM(state.pos, peak()));
+    return;
+  }
+  if (state.tab === "certify") render();
+}
+
 function startGps() {
   if (DEV_AT && state.watch == null) {
     const [lat, lon] = DEV_AT.split(",").map(Number);
@@ -43,7 +55,7 @@ function startGps() {
   state.watch = navigator.geolocation.watchPosition(
     (p) => { state.pos = { lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy, at: Date.now() };
              if (state.auto) return autoTick();
-             if (state.tab === "certify" || state.tab === "home") render(); },
+             onPosition(); },
     (e) => { state.gpsError = e.code === 1 ? "위치 권한이 꺼져 있습니다. 브라우저 설정에서 허용해 주세요" : "위치를 받지 못했습니다"; render(); },
     { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
 }
@@ -56,7 +68,7 @@ async function home() {
     <section class="card"><h2>오늘의 산</h2>${peakSelect()}
       <p class="big">${esc(p.mountain)} ${esc(p.name)}</p>
       <div class="row"><span>높이</span><b>${p.ele.toLocaleString()}m${p.verify ? " (확인 필요)" : ""}</b></div>
-      <div class="row"><span>정상까지</span><b>${dist}</b></div>
+      <div class="row"><span>정상까지</span><b id="dist">${dist}</b></div>
       <div class="row"><span>이 정상 인증</span><b>${done.length}회</b></div>
     </section>
     <section class="card"><h2>정상 도장 ${doneIds.size}/${PEAKS.length}</h2>
