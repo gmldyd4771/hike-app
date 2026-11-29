@@ -1,12 +1,13 @@
 import { PEAKS } from "../data/peaks.js";
 import { MAP, KOREA_PATH, project } from "../data/korea.js";
-import { checkSummit, formatDistance, kstDay, nearestPeak, distanceM, RADIUS_M } from "./geo.js";
+import { checkSummit, formatDistance, kstDay, distanceM, RADIUS_M, MAX_ACCURACY_M, autoStep } from "./geo.js";
 import { fetchWeather } from "./weather.js";
 import * as store from "./store.js";
 import { makeCard, shrink } from "./card.js";
 
 const view = document.getElementById("view");
-const state = { tab: "home", peakId: localStorage.getItem("peak") || PEAKS[0].id, pos: null, watch: null, records: [] };
+const state = { tab: "home", peakId: localStorage.getItem("peak") || PEAKS[0].id, pos: null, watch: null, records: [],
+  auto: false, stay: null, wake: null };
 const peak = () => PEAKS.find((p) => p.id === state.peakId) || PEAKS[0];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -35,11 +36,13 @@ const DEV_AT = ["localhost", "127.0.0.1"].includes(location.hostname) && new URL
 function startGps() {
   if (DEV_AT && state.watch == null) {
     const [lat, lon] = DEV_AT.split(",").map(Number);
-    state.pos = { lat, lon, accuracy: 8, at: Date.now() }; state.watch = -1; return;
+    state.pos = { lat, lon, accuracy: 8, at: Date.now() }; state.watch = -1;
+    setInterval(() => { if (state.auto) { state.pos = { ...state.pos, at: Date.now() }; autoTick(); } }, 1500); return;
   }
   if (state.watch != null || !("geolocation" in navigator)) return;
   state.watch = navigator.geolocation.watchPosition(
     (p) => { state.pos = { lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy, at: Date.now() };
+             if (state.auto) return autoTick();
              if (state.tab === "certify" || state.tab === "home") render(); },
     (e) => { state.gpsError = e.code === 1 ? "위치 권한이 꺼져 있습니다. 브라우저 설정에서 허용해 주세요" : "위치를 받지 못했습니다"; render(); },
     { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
@@ -107,31 +110,106 @@ function parkingCard(p) {
     <p class="muted">주소는 공개 안내 기준이라 실제 주차장 입구와 다를 수 있어요. 길찾기는 지도 앱 검색으로 여세요.</p></section>` : "";
 }
 
+// 인증은 '오늘의 산' 기준(11/29 본인 cc35: 가장 가까운 정상이 아니라 고른 산)
+const target = () => [peak()];
+const nowTime = (d) => d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" });
+const todayAuto = () => state.records.find((r) => r.peakId === state.peakId && r.day === kstDay() && !r.photo);
+
+async function saveRecord(c, photo, auto = false) {
+  const now = new Date(), p = c.peak;
+  const record = { id: `${p.id}-${now.getTime()}`, peakId: p.id, mountain: p.mountain, peakName: p.name, ele: p.ele,
+    day: kstDay(now), time: nowTime(now), at: now.getTime(), distance: c.distance,
+    accuracy: Math.round(state.pos.accuracy), photo, auto };
+  await store.add(record);
+  state.records = await store.all();
+  return record;
+}
+
 async function certify() {
   startGps();
-  const c = checkSummit(state.pos, PEAKS, state.records);
+  const c = checkSummit(state.pos, target(), state.records);
   const acc = state.pos ? `±${Math.round(state.pos.accuracy)}m` : "-";
+  const pending = todayAuto();
   view.innerHTML = `
-    <section class="card"><h2>정상 인증</h2>
+    <section class="card"><h2>정상 인증</h2>${peakSelect()}
       <p class="${c.ok ? "ok" : "warn"}">${esc(state.gpsError || c.reason)}</p>
-      <div class="row"><span>가장 가까운 정상</span><b>${c.peak ? esc(`${c.peak.mountain} ${c.peak.name}`) : "-"}</b></div>
-      <div class="row"><span>거리 · GPS 정확도</span><b>${c.distance != null ? formatDistance(c.distance) : "-"} · ${acc}</b></div>
-      <label class="primary" for="photo" ${c.ok ? "" : 'aria-disabled="true" style="opacity:.45;pointer-events:none"'}>정상 사진 찍고 인증하기</label>
+      <div class="row"><span>정상까지 · GPS 정확도</span><b>${c.distance != null ? formatDistance(c.distance) : "-"} · ${acc}</b></div>
+      ${pending ? `<p class="ok">오늘 ${esc(pending.time)} 자동 인증 완료. 사진을 붙이면 인증 카드가 만들어져요.</p>
+        <label class="primary" for="photo">사진 붙여 카드 만들기</label>`
+      : `<label class="primary" for="photo" ${c.ok ? "" : 'aria-disabled="true" style="opacity:.45;pointer-events:none"'}>정상 사진 찍고 인증하기</label>`}
       <input id="photo" type="file" accept="image/*" capture="environment" hidden>
     </section>
-    <section class="card muted">정상 반경 ${RADIUS_M}m 안, GPS 정확도 100m 이내, 같은 정상은 하루 한 번.</section>`;
+    <section class="card"><h2>주머니 자동 인증</h2>
+      <p class="muted">켜 두고 휴대폰을 주머니에 넣으면, ${esc(peak().mountain)} ${esc(peak().name)} 반경 ${RADIUS_M}m 안에 들어올 때 진동과 함께 자동으로 인증합니다.
+      화면이 꺼지면 위치를 받지 못해 화면은 켜 둔 채 까맣게 가립니다(배터리 사용 늘어남).</p>
+      <button class="primary" id="auto">자동 인증 켜기</button>
+    </section>
+    <section class="card muted">정상 반경 ${RADIUS_M}m 안, GPS 정확도 ${MAX_ACCURACY_M}m 이내, 같은 정상은 하루 한 번.</section>`;
+  bindPeak();
+  document.getElementById("auto").addEventListener("click", startAuto);
   document.getElementById("photo").addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
-    const again = checkSummit(state.pos, PEAKS, state.records);  // 찍는 사이 위치가 바뀌었을 수 있음
-    if (!file || !again.ok) return render();
-    const now = new Date(), p = again.peak;
-    const record = { id: `${p.id}-${now.getTime()}`, peakId: p.id, mountain: p.mountain, peakName: p.name, ele: p.ele,
-      day: kstDay(now), time: now.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Seoul" }),
-      at: now.getTime(), distance: again.distance, accuracy: Math.round(state.pos.accuracy), photo: await shrink(file) };
-    await store.add(record);
-    state.records = await store.all();
-    showCard(record);
+    if (!file) return render();
+    if (pending) {  // 자동 인증 기록에 사진 붙이기
+      pending.photo = await shrink(file);
+      await store.put(pending);
+      state.records = await store.all();
+      return showCard(pending);
+    }
+    const again = checkSummit(state.pos, target(), state.records);  // 찍는 사이 위치가 바뀌었을 수 있음
+    if (!again.ok) return render();
+    showCard(await saveRecord(again, await shrink(file)));
   });
+}
+
+// ---- 주머니 자동 인증(11/29 본인) ----
+async function keepAwake() {
+  try { state.wake = await navigator.wakeLock?.request("screen"); } catch { state.wake = null; }
+}
+document.addEventListener("visibilitychange", () => { if (state.auto && document.visibilityState === "visible") keepAwake(); });
+
+function pocket(text, done = false) {
+  let el = document.getElementById("pocket");
+  if (!el) {
+    el = document.createElement("div"); el.id = "pocket"; document.body.appendChild(el);
+    let timer;  // 주머니 속 잘못 눌림을 막으려고 2초 길게 눌러야 끔
+    el.addEventListener("pointerdown", () => { timer = setTimeout(stopAuto, 2000); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => el.addEventListener(ev, () => clearTimeout(timer)));
+  }
+  el.className = done ? "done" : "";
+  el.innerHTML = `<div>${text}</div><small>화면을 2초 길게 누르면 끕니다</small>`;
+}
+
+async function startAuto() {
+  startGps();
+  state.auto = true; state.stay = null;
+  await keepAwake();
+  pocket(`자동 인증 대기 중<br>${esc(peak().mountain)} ${esc(peak().name)}${state.wake ? "" : "<br>(화면 켜짐 유지가 안 되는 브라우저: 화면이 꺼지지 않게 해 주세요)"}`);
+  autoTick();
+}
+
+function stopAuto() {
+  state.auto = false; state.stay = null;
+  try { state.wake?.release(); } catch {}
+  state.wake = null;
+  document.getElementById("pocket")?.remove();
+  render();
+}
+
+async function autoTick() {
+  if (!state.auto || state.busy) return;
+  const c = checkSummit(state.pos, target(), state.records);
+  const step = autoStep(c.ok, state.stay);
+  state.stay = step.stay;
+  if (!step.confirm) {
+    const left = c.ok ? "정상 반경 안 · 확인 중(10초)" : c.distance != null ? `정상까지 ${formatDistance(c.distance)}` : "위치 확인 중";
+    return pocket(`자동 인증 대기 중<br>${esc(peak().mountain)} ${esc(peak().name)}<br>${left}`);
+  }
+  state.busy = true;
+  const record = await saveRecord(c, null, true);
+  state.busy = false; state.auto = false;
+  try { navigator.vibrate?.([300, 150, 300, 150, 600]); } catch {}
+  pocket(`🎉 ${esc(record.mountain)} ${esc(record.peakName)}<br>정상 인증 완료 ${esc(record.time)}<br>인증 탭에서 사진을 붙여 카드를 만드세요`, true);
 }
 
 async function showCard(record) {

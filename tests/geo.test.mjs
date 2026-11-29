@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkSummit, distanceM, kstDay, RADIUS_M } from "../js/geo.js";
+import { checkSummit, distanceM, kstDay, RADIUS_M, autoStep } from "../js/geo.js";
 import { PEAKS } from "../data/peaks.js";
 import { parse, cautions, weatherUrl } from "../js/weather.js";
 
@@ -22,7 +22,7 @@ test("정상 반경 안이면 인증 가능, 밖이면 남은 거리 안내", ()
 });
 
 test("GPS 정확도가 나쁘면 인증하지 않음", () => {
-  const r = checkSummit(at(hyang.lat, hyang.lon, 250), PEAKS, []);
+  const r = checkSummit(at(hyang.lat, hyang.lon, 60), PEAKS, []);
   assert.equal(r.ok, false); assert.match(r.reason, /정확도/);
 });
 
@@ -73,4 +73,23 @@ test("지도: 정상 8곳이 모두 지도 안에 찍힘", async () => {
     const [x, y] = project(p.lat, p.lon);
     assert.ok(x > 0 && x < MAP.width && y > 0 && y < MAP.height, p.id);
   }
+});
+
+test("반경 80m: 70m는 인증, 100m는 안 됨. 고른 산만 대상", () => {
+  const north = (m) => at(hyang.lat + m / 111000, hyang.lon);
+  assert.equal(RADIUS_M, 80);
+  assert.equal(checkSummit(north(70), [hyang], []).ok, true);
+  assert.equal(checkSummit(north(100), [hyang], []).ok, false);
+  const jiri = PEAKS.find((p) => p.id === "jiri");
+  const r = checkSummit(north(10), [jiri], []);  // 향적봉에 있어도 오늘의 산이 지리산이면 인증 안 됨
+  assert.equal(r.ok, false); assert.equal(r.peak.id, "jiri");
+});
+
+test("자동 인증: 반경 안에 10초 넘게 머물러야 인증, 밖으로 나가면 처음부터", () => {
+  let s = autoStep(true, null, 0);
+  assert.equal(s.confirm, false);
+  s = autoStep(true, s.stay, 3000); assert.equal(s.confirm, false);   // 2번 받았지만 3초
+  s = autoStep(false, s.stay, 5000); assert.equal(s.stay, null);       // 튐 → 초기화
+  s = autoStep(true, null, 6000); s = autoStep(true, s.stay, 17000);
+  assert.equal(s.confirm, true);
 });

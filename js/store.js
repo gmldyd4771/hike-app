@@ -22,3 +22,4 @@ async function tx(mode, fn) {
 
 export const all = async () => ((await tx("readonly", (s) => s.getAll())) || []).sort((a, b) => b.at - a.at);
 export const add = (record) => tx("readwrite", (s) => s.add(record));
+export const put = (record) => tx("readwrite", (s) => s.put(record));  // 자동 인증 뒤 사진 붙이기

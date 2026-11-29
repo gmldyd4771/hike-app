@@ -1,6 +1,15 @@
 // 순수 계산만(브라우저·Node 시험 공용). 위치는 이 기기 밖으로 보내지 않는다.
-export const RADIUS_M = 150;        // 정상 반경(산 정상 GPS 오차를 감안)
-export const MAX_ACCURACY_M = 100;  // GPS 정확도가 이보다 나쁘면 인증하지 않음
+export const RADIUS_M = 80;         // 정상 반경(11/29 본인: 80m 안이면 인증)
+export const MAX_ACCURACY_M = 50;   // GPS 정확도가 이보다 나쁘면 인증하지 않음(반경 80m라 오차도 좁힘)
+export const AUTO_HITS = 2;         // 자동 인증: 반경 안 위치를 2번 이상 받고
+export const AUTO_STAY_MS = 10000;  // 처음 들어온 뒤 10초 넘게 계속 반경 안이어야 인증(GPS가 한순간 튀어도 인증 안 됨)
+
+// 자동 인증 판정: stay = { since, hits } (반경 밖이면 초기화). 돌려주는 값 { stay, confirm }
+export function autoStep(ok, stay, now = Date.now()) {
+  if (!ok) return { stay: null, confirm: false };
+  const next = stay ? { since: stay.since, hits: stay.hits + 1 } : { since: now, hits: 1 };
+  return { stay: next, confirm: next.hits >= AUTO_HITS && now - next.since >= AUTO_STAY_MS };
+}
 
 export function distanceM(a, b) {
   const R = 6371000, rad = (d) => (d * Math.PI) / 180;
