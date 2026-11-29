@@ -60,10 +60,15 @@ async function home() {
       <div class="row"><span>이 정상 인증</span><b>${done.length}회</b></div>
     </section>
     <section class="card"><h2>정상 도장 ${doneIds.size}/${PEAKS.length}</h2>
-      ${PEAKS.map((x) => `<span class="badge ${doneIds.has(x.id) ? "done" : ""}">${x.mountain}</span>`).join("")}
+      <p class="muted">산을 누르면 오늘의 산으로 바뀌어요. 초록색 = 인증한 산</p>
+      ${PEAKS.map((x) => `<button type="button" class="badge stamp ${doneIds.has(x.id) ? "done" : ""} ${x.id === p.id ? "sel" : ""}" data-peak="${x.id}" aria-pressed="${x.id === p.id}">${x.mountain}</button>`).join("")}
     </section>
     <section class="card muted">정상 반경 ${RADIUS_M}m 안에서 하루 한 번 인증할 수 있어요. 위치와 사진은 이 휴대폰에만 저장되고 밖으로 보내지 않습니다.</section>`;
   bindPeak(); startGps();
+  // 정상 도장 누르면 오늘의 산 선택(11/29 본인 '추천으로': 홈 도장을 고르는 버튼으로, 횟수는 기록 탭 지도)
+  view.querySelectorAll(".stamp").forEach((b) => b.addEventListener("click", () => {
+    state.peakId = b.dataset.peak; try { localStorage.setItem("peak", b.dataset.peak); } catch {} render();
+  }));
 }
 
 async function status() {

@@ -46,3 +46,6 @@ img.photo { width:100%; border-radius:10px; margin-top:8px; }
   justify-content:center; gap:16px; text-align:center; font-size:20px; line-height:1.6; padding:24px; touch-action:none; user-select:none; }
 #pocket small { font-size:13px; color:#333; }
 #pocket.done { color:#6fbf8a; }
+button.badge.stamp { border:1px solid var(--line); font-size:15px; padding:6px 12px; margin:3px; cursor:pointer; color:var(--fg); }
+button.badge.stamp.done { color:#fff; border-color:var(--accent); }
+button.badge.stamp.sel { outline:3px solid var(--warn); outline-offset:1px; font-weight:700; }
