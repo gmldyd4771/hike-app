@@ -1,4 +1,5 @@
 import { PEAKS } from "../data/peaks.js";
+import { MAP, KOREA_PATH, project } from "../data/korea.js";
 import { checkSummit, formatDistance, kstDay, nearestPeak, distanceM, RADIUS_M } from "./geo.js";
 import { fetchWeather } from "./weather.js";
 import * as store from "./store.js";
@@ -147,12 +148,41 @@ async function showCard(record) {
   });
 }
 
+// 정상별 인증 횟수(11/29 본인 cc34: 대한민국 지도 기준으로 몇 회 인증했는지 한눈에)
+export function countsByPeak(records) {
+  const out = Object.fromEntries(PEAKS.map((p) => [p.id, 0]));
+  for (const r of records) if (r.peakId in out) out[r.peakId] += 1;
+  return out;
+}
+
+const LABEL_LEFT = new Set(["deogyu"]);  // 덕유산·가야산이 가까워 이름이 겹침(11/29 화면 확인)
+
+function mapSvg(counts) {
+  const marks = PEAKS.map((p) => {
+    const [x, y] = project(p.lat, p.lon), n = counts[p.id], on = n > 0;
+    const left = x > MAP.width * 0.62 || LABEL_LEFT.has(p.id);  // 동쪽 끝·이웃과 겹치는 산은 이름을 왼쪽에
+    return `<g class="pin ${on ? "on" : ""}">
+      <circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${on ? 30 : 23}"></circle>
+      <text class="n" x="${x.toFixed(0)}" y="${(y + 12).toFixed(0)}" text-anchor="middle">${n}</text>
+      <text class="name" x="${(x + (left ? -40 : 40)).toFixed(0)}" y="${(y + 12).toFixed(0)}" text-anchor="${left ? "end" : "start"}">${esc(p.mountain)}</text>
+    </g>`;
+  }).join("");
+  return `<svg class="kmap" viewBox="0 0 ${MAP.width} ${MAP.height}" role="img" aria-label="대한민국 지도 위 정상별 인증 횟수">
+    <path class="land" d="${KOREA_PATH}"></path>${marks}</svg>`;
+}
+
 async function records() {
-  const list = state.records;
-  view.innerHTML = `<section class="card"><h2>내 기록 ${list.length}회</h2>
-    ${list.length ? "" : '<p class="muted">아직 인증한 정상이 없습니다.</p>'}
-    ${list.map((r) => `<div class="row"><span>${esc(r.mountain)} ${esc(r.peakName)}</span><span class="muted">${r.day} ${r.time}</span></div>`).join("")}</section>
-    <section class="card muted">다른 사람과 함께 보는 지도 현황은 다음 단계에서 위치정보 동의 절차를 갖춘 뒤 추가합니다.</section>`;
+  const list = state.records, counts = countsByPeak(list);
+  const done = PEAKS.filter((p) => counts[p.id] > 0).length;
+  view.innerHTML = `<section class="card"><h2>정상 인증 지도</h2>
+      <p class="big">${done}/${PEAKS.length}좌 · 총 ${list.length}회</p>
+      ${mapSvg(counts)}
+      <p class="muted">숫자 = 그 정상을 인증한 횟수. 지도: Natural Earth</p></section>
+    <section class="card"><h2>산별 횟수</h2>
+      ${PEAKS.map((p) => `<div class="row"><span>${esc(p.mountain)} ${esc(p.name)}</span><b class="${counts[p.id] ? "ok" : "muted"}">${counts[p.id]}회</b></div>`).join("")}</section>
+    <section class="card"><h2>최근 인증</h2>
+      ${list.length ? "" : '<p class="muted">아직 인증한 정상이 없습니다.</p>'}
+      ${list.slice(0, 20).map((r) => `<div class="row"><span>${esc(r.mountain)} ${esc(r.peakName)}</span><span class="muted">${r.day} ${r.time}</span></div>`).join("")}</section>`;
 }
 
 async function render() {

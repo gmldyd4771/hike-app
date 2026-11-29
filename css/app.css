@@ -32,3 +32,12 @@ img.photo { width:100%; border-radius:10px; margin-top:8px; }
 .park:last-of-type { border-bottom:0; }
 .links { display:flex; gap:8px; margin-top:6px; }
 .links a { flex:1; text-align:center; padding:8px; border-radius:8px; background:var(--bg); color:var(--accent); text-decoration:none; font-weight:700; font-size:14px; }
+/* 정상 인증 지도(기록 탭) */
+.kmap { width:100%; height:auto; display:block; margin:8px 0; }
+.kmap .land { fill:#dfe8dc; stroke:#9fb39a; stroke-width:3; }
+.kmap .pin circle { fill:#fff; stroke:#9aa59b; stroke-width:4; }
+.kmap .pin.on circle { fill:var(--accent); stroke:#fff; }
+.kmap .pin .n { font:700 34px system-ui, sans-serif; fill:#667066; }
+.kmap .pin.on .n { fill:#fff; }
+.kmap .pin .name { font:600 30px system-ui, "Apple SD Gothic Neo", sans-serif; fill:var(--fg); paint-order:stroke; stroke:var(--bg); stroke-width:6px; }
+@media (prefers-color-scheme: dark) { .kmap .land { fill:#24301f; stroke:#3d4d38; } .kmap .pin circle { fill:#1b231c; } }

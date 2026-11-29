@@ -65,3 +65,12 @@ test("정상마다 주차장(들머리) 1곳 이상, 이름·주소·근거·검
   }
   assert.equal(PEAKS.find((p) => p.id === "deogyu").parking[0].addr, "전북 무주군 설천면 만선로 185");
 });
+
+test("지도: 정상 8곳이 모두 지도 안에 찍힘", async () => {
+  const { MAP, project, KOREA_PATH } = await import("../data/korea.js");
+  assert.ok(KOREA_PATH.startsWith("M") && KOREA_PATH.length > 1000);
+  for (const p of PEAKS) {
+    const [x, y] = project(p.lat, p.lon);
+    assert.ok(x > 0 && x < MAP.width && y > 0 && y < MAP.height, p.id);
+  }
+});
