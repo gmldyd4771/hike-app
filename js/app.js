@@ -75,7 +75,8 @@ async function home() {
       <p class="muted">산을 누르면 오늘의 산으로 바뀌어요. 초록색 = 인증한 산</p>
       ${PEAKS.map((x) => `<button type="button" class="badge stamp ${doneIds.has(x.id) ? "done" : ""} ${x.id === p.id ? "sel" : ""}" data-peak="${x.id}" aria-pressed="${x.id === p.id}">${x.mountain}</button>`).join("")}
     </section>
-    <section class="card muted">정상 반경 ${RADIUS_M}m 안에서 하루 한 번 인증할 수 있어요. 위치와 사진은 이 휴대폰에만 저장되고 밖으로 보내지 않습니다.</section>`;
+    <section class="card muted">정상 반경 ${RADIUS_M}m 안에서 하루 한 번 인증할 수 있어요. 위치와 사진은 이 휴대폰에만 저장되고 밖으로 보내지 않습니다.</section>
+    <section class="card muted"><a href="/mountains/${p.id}.html">${esc(p.mountain)} 산 정보</a> · <a href="/mountains/">전체 산 정보</a> · <a href="/about.html">소개</a> · <a href="/contact.html">문의</a> · <a href="/privacy.html">개인정보처리방침</a> · <a href="/terms.html">이용약관</a></section>`;
   bindPeak(); startGps();
   // 정상 도장 누르면 오늘의 산 선택(11/29 본인 '추천으로': 홈 도장을 고르는 버튼으로, 횟수는 기록 탭 지도)
   view.querySelectorAll(".stamp").forEach((b) => b.addEventListener("click", () => {

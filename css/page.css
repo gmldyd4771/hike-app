@@ -1,0 +1,19 @@
+/* 콘텐츠 페이지(산 소개·소개·문의·개인정보·이용약관) 공통 */
+:root { --bg:#f4f6f2; --fg:#1b2a20; --muted:#667066; --card:#fff; --accent:#2f6b45; --line:#dfe5dc; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111712; --fg:#e8efe8; --muted:#9aa59b; --card:#1b231c; --accent:#6fbf8a; --line:#2a352b; } }
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+header { background:var(--accent); color:#fff; padding:12px 16px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+header a { color:#fff; text-decoration:none; font-weight:700; }
+header nav a { font-weight:400; opacity:.9; margin-right:12px; font-size:15px; }
+main { max-width:720px; margin:0 auto; padding:20px 16px 48px; }
+h1 { font-size:26px; margin:8px 0 4px; } h2 { font-size:19px; margin:28px 0 8px; }
+.muted { color:var(--muted); font-size:14px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin:12px 0; }
+table { width:100%; border-collapse:collapse; } td, th { border-bottom:1px solid var(--line); padding:8px 4px; text-align:left; vertical-align:top; }
+a { color:var(--accent); }
+.btn { display:inline-block; background:var(--accent); color:#fff; padding:10px 16px; border-radius:10px; text-decoration:none; font-weight:700; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:10px; }
+.grid a { display:block; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; text-decoration:none; color:var(--fg); }
+footer { max-width:720px; margin:0 auto; padding:16px; font-size:13px; color:var(--muted); border-top:1px solid var(--line); }
+footer a { color:var(--muted); margin-right:12px; }
