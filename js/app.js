@@ -95,13 +95,13 @@ async function status() {
         ${offline ? `<p class="warn">오프라인: ${new Date(w.saved).toLocaleString("ko-KR")}에 받은 정보</p>` : ""}
         <p class="big">${Math.round(w.temp)}℃ · ${esc(w.text)}</p>
         <div class="row"><span>체감</span><b>${Math.round(w.feels)}℃</b></div>
-        <div class="row"><span>바람(돌풍)</span><b>${w.wind.toFixed(1)}m/s (${w.gust.toFixed(1)})</b></div>
+        <div class="row"><span>바람</span><b>${w.wind.toFixed(1)}m/s</b></div>
         <div class="row"><span>일출 · 일몰</span><b>${w.sunrise} · ${w.sunset}</b></div>
         ${w.cautions.length ? `<p class="warn">${w.cautions.map(esc).join("<br>")}</p>` : `<p class="ok">특별한 주의 없음</p>`}
       </section>
       <section class="card"><h2>12시간</h2><div class="hours">${w.hours.map((h) =>
         `<div>${h.time}<br><b>${Math.round(h.temp)}℃</b><br>${h.pop ?? "-"}%<br>${esc(h.text)}</div>`).join("")}</div>
-        <p class="muted">예보: Open-Meteo(정상 고도 보정). 판단은 본인이 하세요.</p></section>`;
+        <p class="muted">출처: 기상청 단기예보(발표 ${esc(w.base || "")}). ${esc(w.note || "")} 일출·일몰은 계산값. 판단은 본인이 하세요.</p></section>`;
   } catch {
     html = `<section class="card warn">날씨를 불러오지 못했습니다. 연결을 확인하세요.</section>`;
   }

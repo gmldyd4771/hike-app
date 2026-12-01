@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkSummit, distanceM, kstDay, RADIUS_M, autoStep } from "../js/geo.js";
 import { PEAKS } from "../data/peaks.js";
-import { parse, cautions, weatherUrl } from "../js/weather.js";
+import { parse, cautions, feelsLike, sunTimes } from "../js/weather.js";
 
 const hyang = PEAKS.find((p) => p.id === "deogyu");
 const at = (lat, lon, accuracy = 10) => ({ lat, lon, accuracy });
@@ -44,18 +44,18 @@ test("정상 목록: 8곳, 좌표·높이 범위", () => {
   assert.equal(new Set(PEAKS.map((p) => p.id)).size, 8);
 });
 
-test("날씨 해석·주의 문구", () => {
-  const json = { current: { time: "2026-12-02T09:00", temperature_2m: -8.2, apparent_temperature: -15.4, wind_speed_10m: 9.1,
-      wind_gusts_10m: 17.3, precipitation: 0, weather_code: 73 },
-    hourly: { time: ["2026-12-02T08:00", "2026-12-02T09:00", "2026-12-02T10:00"], temperature_2m: [-9, -8, -7],
-      precipitation_probability: [10, 20, 30], wind_speed_10m: [8, 9, 10], weather_code: [3, 73, 0] },
-    daily: { sunrise: ["2026-12-02T07:28"], sunset: ["2026-12-02T17:14"] } };
-  const w = parse(json);
-  assert.equal(w.text, "눈"); assert.equal(w.hours[0].time, "09:00"); assert.equal(w.hours.length, 2);
-  assert.equal(w.sunrise, "07:28");
-  assert.ok(w.cautions.some((c) => c.includes("체감")) && w.cautions.some((c) => c.includes("돌풍")) && w.cautions.some((c) => c.includes("아이젠")));
-  assert.deepEqual(cautions({ apparent_temperature: 10, wind_gusts_10m: 3, precipitation: 0, weather_code: 0 }), []);
-  assert.match(weatherUrl(hyang), /elevation=1614/);
+test("기상청 요약 파일 해석·체감·일출·주의 문구", () => {
+  const file = { updated: "2026-12-02T08:15+09:00", base: "20261202 0800", note: "격자", peaks: { deogyu: [
+    { time: "09:00", date: "20261202", temp: -8, pop: 20, wind: 9, text: "눈" },
+    { time: "10:00", date: "20261202", temp: -7, pop: 30, wind: 11, text: "흐림" }] } };
+  const w = parse(file, hyang, new Date("2026-12-02T00:00:00Z"));
+  assert.equal(w.text, "눈"); assert.equal(w.hours.length, 2); assert.equal(w.base, "20261202 0800");
+  assert.ok(w.feels < -15 && w.feels > -20, String(w.feels));
+  assert.ok(w.cautions.some((c) => c.includes("체감")) && w.cautions.some((c) => c.includes("아이젠")));
+  assert.equal(feelsLike(15, 5), 15);
+  const s = sunTimes(hyang.lat, hyang.lon, new Date("2026-12-02T00:00:00Z"));
+  assert.match(s.sunrise, /^07:[12]\d$/); assert.match(s.sunset, /^17:[01]\d$/);
+  assert.throws(() => parse(file, PEAKS.find((p) => p.id === "halla")));
 });
 
 test("정상마다 주차장(들머리) 1곳 이상, 이름·주소·근거·검색어", () => {
