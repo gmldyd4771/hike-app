@@ -1,0 +1,16 @@
+# 정상 인증 (ssanup.com)
+
+> 직장인 등산객이 만든 무료 등산 웹앱. 정상 부근 날씨(기상청 단기예보), 정상 반경 GPS 인증, 인증 카드 만들기, 산 정보, 감량 중 근육 지키기 계산기를 제공한다. 위치·사진·계산 입력값은 휴대폰 안에만 저장하고 운영자 서버로 보내지 않는다. 운영: Small Daily Moves(개인).
+
+## 앱
+- [정상 인증 앱](https://ssanup.com/): 정상 날씨·GPS 인증·인증 카드
+
+## 산 정보
+- [산 정보 목록](https://ssanup.com/mountains/): 지리산·설악산·한라산·덕유산·치악산·태백산·가야산·월악산
+
+## 도구
+- [감량 중 근육 지키기 계산기](https://ssanup.com/tools/protein.html): 하루 단백질 범위·감량 속도·근력운동 횟수(일반 정보, 진단 아님)
+
+## 안내
+- [소개](https://ssanup.com/about.html)
+- [개인정보처리방침](https://ssanup.com/privacy.html)
