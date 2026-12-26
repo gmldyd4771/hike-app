@@ -10,6 +10,7 @@
 
 ## 도구
 - [감량 중 근육 지키기 계산기](https://ssanup.com/tools/protein.html): 하루 단백질 범위·감량 속도·근력운동 횟수(일반 정보, 진단 아님)
+- [등산 출발 시각 계산기](https://ssanup.com/tools/descent.html): 산·날짜별 일몰 시각, 예상 산행 시간, 일몰 1시간 전 하산을 위한 늦은 출발 시각(추정값)
 
 ## 안내
 - [소개](https://ssanup.com/about.html)

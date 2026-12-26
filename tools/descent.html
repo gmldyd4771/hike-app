@@ -1,0 +1,69 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>등산 출발 시각 계산기(일몰 전 하산) | 정상 인증</title><meta name="description" content="산과 날짜, 왕복 거리, 오르는 높이를 넣으면 그날 일몰 시각과 일몰 1시간 전에 내려오려면 늦어도 몇 시에 출발해야 하는지 알려 주는 무료 계산기. 입력값은 휴대폰 밖으로 나가지 않습니다."><link rel="icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/css/page.css"><!-- Google 애드센스(게시자 ID는 공개 값) -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2600888808379357" crossorigin="anonymous"></script>
+<style>
+label { display:block; margin:12px 0 4px; font-weight:700; }
+input, select { width:100%; padding:10px; font-size:16px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--fg); }
+.out b { color:var(--accent); font-size:20px; }
+.warn { border-color:#c9822b; }
+</style>
+<link rel="canonical" href="https://ssanup.com/tools/descent.html"><meta property="og:type" content="website"><meta property="og:url" content="https://ssanup.com/tools/descent.html"><meta property="og:title" content="등산 출발 시각 계산기(일몰 전 하산) | 정상 인증"><meta property="og:description" content="산과 날짜, 왕복 거리, 오르는 높이를 넣으면 그날 일몰 시각과 일몰 1시간 전에 내려오려면 늦어도 몇 시에 출발해야 하는지 알려 주는 무료 계산기. 입력값은 휴대폰 밖으로 나가지 않습니다."><meta property="og:image" content="https://ssanup.com/icons/icon-512.png"><meta property="og:locale" content="ko_KR"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"등산 출발 시각 계산기(일몰 전 하산) | 정상 인증","description":"산과 날짜, 왕복 거리, 오르는 높이를 넣으면 그날 일몰 시각과 일몰 1시간 전에 내려오려면 늦어도 몇 시에 출발해야 하는지 알려 주는 무료 계산기. 입력값은 휴대폰 밖으로 나가지 않습니다.","url":"https://ssanup.com/tools/descent.html","inLanguage":"ko","publisher":{"@type":"Organization","name":"Small Daily Moves"},"applicationCategory":"HealthApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}</script>
+</head><body>
+<header><a href="/">⛰️ 정상 인증</a><nav><a href="/mountains/">산 정보</a><a href="/tools/protein.html">근육 지키기</a><a href="/tools/descent.html">출발 시각</a><a href="/about.html">소개</a></nav></header><main>
+<h1>등산 출발 시각 계산기</h1>
+<p class="muted">겨울 산은 해가 빨리 집니다. 산과 날짜, 코스 거리와 오르는 높이를 넣으면 그날 일몰 시각, 예상 산행 시간, 일몰 1시간 전에 내려오려면 늦어도 몇 시에 출발해야 하는지 계산합니다. 입력값은 이 휴대폰 안에서만 계산되고 어디에도 보내지 않습니다.</p>
+
+<div class="card">
+<label for="pk">산</label><select id="pk"></select>
+<label for="dt">날짜</label><input id="dt" type="date">
+<label for="km">왕복 거리 (km)</label><input id="km" type="number" inputmode="decimal" min="0.5" max="60" step="0.1" value="10">
+<label for="up">들머리에서 정상까지 오르는 높이 (m)</label><input id="up" type="number" inputmode="numeric" min="0" max="3000" value="800">
+<label for="pc">걷는 속도</label>
+<select id="pc"><option value="slow">느림 (초보·겨울 눈길)</option><option value="normal" selected>보통</option><option value="fast">빠름 (산행이 잦음)</option></select>
+</div>
+
+<div class="card out" id="out" aria-live="polite"></div>
+<div id="links"></div>
+
+<h2>이렇게 계산합니다</h2>
+<table>
+<tr><th>항목</th><th>기준</th></tr>
+<tr><td>일몰 시각</td><td>고른 산 정상 좌표로 계산한 값(NOAA 근사식). 몇 분 오차가 있고, 골짜기는 더 일찍 어두워집니다</td></tr>
+<tr><td>걷는 시간</td><td>네이스미스 규칙: 거리 5km마다 1시간 + 오르는 높이 600m마다 1시간. 느림은 1.3배, 빠름은 0.85배(이 계산기의 가정)</td></tr>
+<tr><td>쉬는 시간</td><td>1시간 걸을 때마다 10분(가정)</td></tr>
+<tr><td>내려오는 시각</td><td>일몰 1시간 전에 들머리 도착(이 계산기 기준). 랜턴이 없거나 처음 가는 코스면 더 일찍 잡으세요</td></tr>
+</table>
+
+<h2>꼭 읽어 주세요</h2>
+<ul>
+<li>추정값입니다. 눈·얼음·안개, 일행의 체력, 정상에서 머무는 시간에 따라 크게 달라집니다.</li>
+<li>국립공원은 계절별로 탐방로 입산 가능 시간이 정해져 있습니다. 가기 전 공원 안내를 확인하세요.</li>
+<li>계획보다 늦어지면 정상 전이라도 돌아서는 시각을 미리 정해 두세요.</li>
+</ul>
+<p><a class="btn" href="/">정상 인증 앱 열기</a></p>
+</main><footer><a href="/mountains/">산 정보</a><a href="/about.html">소개</a><a href="/contact.html">문의</a><a href="/privacy.html">개인정보처리방침</a><a href="/terms.html">이용약관</a><br>© 2026 Small Daily Moves · 정상 인증</footer>
+<script type="module">
+import { PEAKS } from '/data/peaks.js';
+import { sunTimes } from '/js/weather.js';
+import { plan } from '/js/descent.js';
+import { showLinks } from '/js/links.js';
+const $ = (id) => document.getElementById(id);
+$('pk').innerHTML = PEAKS.map((p) => `<option value="${p.id}">${p.mountain} ${p.name} (${p.ele}m)</option>`).join('');
+const kst = new Date(Date.now() + 9 * 3600e3); $('dt').value = kst.toISOString().slice(0, 10);
+function update() {
+  const p = PEAKS.find((x) => x.id === $('pk').value);
+  const d = new Date($('dt').value + 'T03:00:00Z');
+  const sun = isNaN(d) ? null : sunTimes(p.lat, p.lon, d);
+  const r = sun ? plan(+$('km').value, +$('up').value, $('pc').value, sun.sunset) : { ok: false };
+  const el = $('out');
+  if (!r.ok) { el.innerHTML = '<p>날짜와 거리 0.5~60km, 높이 0~3000m 안에서 넣어 주세요.</p>'; return; }
+  el.classList.toggle('warn', r.early);
+  el.innerHTML = `<p>늦어도 <b>${r.start}</b>에 출발하세요</p>`
+    + `<p>일몰 ${sun.sunset} · 하산 완료 목표 ${r.finish}<br><span class="muted">예상 산행 ${r.total} (걷기 ${r.walk} + 쉬는 시간)</span></p>`
+    + (r.early ? '<p>⚠️ 새벽 4시 전에 출발해야 합니다. 코스를 줄이거나 1박 일정을 검토하세요.</p>' : '');
+}
+['pk', 'dt', 'km', 'up', 'pc'].forEach((id) => $(id).addEventListener('input', update));
+update();
+showLinks('descent', $('links'));
+</script>
+</body></html>
